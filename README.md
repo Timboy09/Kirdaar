@@ -44,7 +44,7 @@ Characters are data, not code: a writer adds a YAML file, and the same card driv
 | Data | `finetune/gen_data.py` | Teacher-model conversation synthesis across user types × moods, filtered by judge + heuristics |
 | Training | `finetune/train_sft.py`, `make_dpo.py`, `train_dpo.py`, `merge.py` | LoRA SFT (assistant-only loss) → on-policy preference pairs → DPO against the SFT reference |
 | Serving | `serving/docker-compose.yml`, `loadtest.py` | vLLM with prefix caching + multi-LoRA; load test → TTFT, ITL, throughput, **$ per 1k messages** |
-| Voice | `voice/pipeline.py` | Sentence/clause chunker (Devanagari-aware) so TTS starts before the LLM finishes |
+| Voice | `voice/pipeline.py`, `docs/VOICE.md` | Sentence/clause chunker (Devanagari-aware) so TTS starts before the LLM finishes; `GeminiTTS` with each persona's voice and delivery note, model fallback, and the prompt rule CineMachine ships |
 
 ## Results
 
@@ -71,7 +71,7 @@ Characters are data, not code: a writer adds a YAML file, and the same card driv
 
 ```bash
 pip install -r requirements.txt
-pytest -q                                    # 16 tests, run offline
+pytest -q                                    # 19 tests, run offline
 
 # chat with any OpenAI-compatible endpoint (Ollama shown; vLLM: http://localhost:8000/v1)
 export LLM_BASE_URL=http://localhost:11434/v1

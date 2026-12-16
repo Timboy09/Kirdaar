@@ -12,7 +12,7 @@ from kirdaar.memory import Memory
 from kirdaar.persona import load_all
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from voice.pipeline import chunk_for_tts, voice_turn  # noqa: E402
+from voice.pipeline import GEMINI_TTS_MODELS, GeminiTTS, chunk_for_tts, gemini_tts_prompt, voice_turn  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PERSONAS = load_all(ROOT / "personas")
@@ -37,7 +37,7 @@ def test_voice_turn_timings():
         def transcribe(self, p): return "Kya haal hai?"
 
     class T:
-        def synth(self, text, voice): return text.encode()
+        def synth(self, text, voice, style=None): return text.encode()
 
     played = []
     llm = ScriptedLLM(lambda m: "Badhiya hai bhatija. Tu bata, chai piyega?")
@@ -93,3 +93,35 @@ def test_loadtest_runs_against_fake_server():
         assert len(lines) == 3 and lines[1].split()[1] == "8" and lines[1].split()[2] == "0"
     finally:
         srv.shutdown()
+
+
+def test_gemini_tts_prompt_and_model_order():
+    style, line = "Say this slowly, like an old don", "Aa bhatija, baith."
+    # the voices that perform the style come first; the one that reads it aloud is last
+    assert GEMINI_TTS_MODELS[-1] == "gemini-3.8-flash-lite-tts"
+    assert gemini_tts_prompt("gemini-3.1-flash-tts-preview", line, style) == f"{style}: {line}"
+    p38 = gemini_tts_prompt("gemini-3.8-flash-lite-tts", line, style)
+    assert p38.endswith(f"### TRANSCRIPT\n{line}") and "never read aloud" in p38
+    assert gemini_tts_prompt("any", line, None) == line
+
+
+def test_gemini_tts_falls_back_on_overload():
+    import base64
+    calls = []
+
+    def post(url, body):
+        calls.append(url.split("/")[-1].split(":")[0])
+        if len(calls) == 1:
+            return 503, {}
+        audio = base64.b64encode(b"\x00\x01" * 10).decode()
+        return 200, {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/L16;rate=24000", "data": audio}}]}}]}
+
+    tts = GeminiTTS(api_key="test", post=post)
+    wav = tts.synth("Bol, kya hua?", PERSONAS["bhai"].voice_id, PERSONAS["bhai"].voice_style)
+    assert calls == GEMINI_TTS_MODELS[:2] and tts.last_model == GEMINI_TTS_MODELS[1]
+    assert wav[:4] == b"RIFF" and len(wav) == 44 + 20
+
+
+def test_every_persona_has_a_voice_and_style():
+    for p in PERSONAS.values():
+        assert p.voice_id and p.voice_style and p.voice_style.startswith("Say this")

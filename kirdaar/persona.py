@@ -22,6 +22,7 @@ class Persona:
     example_dialogue: list[dict] = field(default_factory=list)  # [{user:..., char:...}]
     language: str = "Hinglish"
     voice_id: str | None = None  # TTS voice to use in voice mode
+    voice_style: str | None = None  # delivery note for the TTS ("Say this slowly, like ...")
 
     @classmethod
     def load(cls, path: str | Path) -> "Persona":

@@ -10,6 +10,7 @@ writing chunk 2.
 Engines are pluggable. Good open-weight choices for Indian languages:
   ASR: faster-whisper (large-v3 / distil), AI4Bharat IndicConformer
   TTS: AI4Bharat Indic Parler-TTS, Kokoro (English, very fast), XTTS-v2 (cloning; check its licence)
+Shipped default (CineMachine): GeminiTTS below, with the persona's voice_id and voice_style.
 """
 from __future__ import annotations
 
@@ -60,7 +61,7 @@ class ASR(Protocol):
 
 
 class TTS(Protocol):
-    def synth(self, text: str, voice_id: str | None) -> bytes: ...
+    def synth(self, text: str, voice_id: str | None, style: str | None = None) -> bytes: ...
 
 
 class FasterWhisperASR:
@@ -71,6 +72,70 @@ class FasterWhisperASR:
     def transcribe(self, audio_path: str) -> str:
         segments, _ = self.model.transcribe(audio_path, vad_filter=True, beam_size=1)
         return " ".join(s.text.strip() for s in segments)
+
+
+# ---------- Gemini TTS: the voice CineMachine ships with (locked, listener-approved) ----------
+# Model order matters. The 3.1 and 2.5 voices take "<style>: <line>" and *perform* the style.
+# The 3.8 Lite voice reads that same note aloud ("Say this slowly in a deep...") and garbles
+# Roman-script Hinglish, so it is a last resort and gets the note and the line as separate,
+# labelled sections. Found by transcribing every model's output (see docs/VOICE.md).
+GEMINI_TTS_MODELS = ["gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts", "gemini-3.8-flash-lite-tts"]
+RETRYABLE = {429, 500, 503, 504}
+
+
+def gemini_tts_prompt(model: str, text: str, style: str | None) -> str:
+    if not style:
+        return text
+    if "3.8" not in model:
+        return f"{style}: {text}"
+    return (f"### DIRECTOR'S NOTES (never read aloud)\n{style}.\n"
+            "Speak the transcript exactly as written, in natural Hinglish. Do not translate or add words.\n\n"
+            f"### TRANSCRIPT\n{text}")
+
+
+def pcm_to_wav(pcm: bytes, rate: int = 24000) -> bytes:
+    import struct
+    return (b"RIFF" + struct.pack("<I", 36 + len(pcm)) + b"WAVEfmt " +
+            struct.pack("<IHHIIHH", 16, 1, 1, rate, rate * 2, 2, 16) + b"data" + struct.pack("<I", len(pcm)) + pcm)
+
+
+class GeminiTTS:
+    """Gemini text-to-speech with model fallback. Needs GEMINI_API_KEY (kept server-side)."""
+
+    BASE = "https://generativelanguage.googleapis.com/v1beta/models"
+
+    def __init__(self, api_key: str | None = None, models: list[str] | None = None, post=None):
+        import os
+        self.key = api_key or os.environ.get("GEMINI_API_KEY", "")
+        self.models = models or (os.environ.get("TTS_MODELS", "").split(",") if os.environ.get("TTS_MODELS") else GEMINI_TTS_MODELS)
+        self._post = post or self._httpx_post
+        self.last_model: str | None = None
+
+    def _httpx_post(self, url: str, body: dict) -> tuple[int, dict]:
+        import httpx
+        r = httpx.post(url, json=body, headers={"x-goog-api-key": self.key}, timeout=60)
+        return r.status_code, (r.json() if r.headers.get("content-type", "").startswith("application/json") else {})
+
+    def synth(self, text: str, voice_id: str | None, style: str | None = None) -> bytes:
+        import base64
+        last = None
+        for m in self.models:
+            body = {"contents": [{"parts": [{"text": gemini_tts_prompt(m, text, style)}]}],
+                    "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+                        "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_id or "Puck"}}}}}
+            status, data = self._post(f"{self.BASE}/{m}:generateContent", body)
+            if status == 200:
+                part = next(p["inlineData"] for p in data["candidates"][0]["content"]["parts"] if "inlineData" in p)
+                raw, mime = base64.b64decode(part["data"]), part.get("mimeType", "")
+                self.last_model = m
+                if "wav" in mime.lower():
+                    return raw
+                rate = int(re.search(r"rate=(\d+)", mime).group(1)) if "rate=" in mime else 24000
+                return pcm_to_wav(raw, rate)
+            last = status
+            if status not in RETRYABLE:
+                break
+        raise RuntimeError(f"All TTS models failed (last status {last})")
 
 
 @dataclass
@@ -91,7 +156,7 @@ def voice_turn(engine: CharacterEngine, asr: ASR, tts: TTS, audio_path: str, pla
     for i, chunk in enumerate(chunk_for_tts(engine.stream_reply(text))):
         if i == 0:
             t.first_chunk_s = time.perf_counter() - t0
-        audio = tts.synth(chunk, engine.persona.voice_id)
+        audio = tts.synth(chunk, engine.persona.voice_id, engine.persona.voice_style)
         if i == 0:
             t.first_audio_s = time.perf_counter() - t0
         play(audio)
