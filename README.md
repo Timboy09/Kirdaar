@@ -30,6 +30,8 @@ Kirdaar is an open-source stack for building **emotionally engaging AI roleplay 
 
 Characters are data, not code: a writer adds a YAML file, and the same card drives prompting, training data, evals and voice.
 
+> **Locked:** these four characters, their voices and delivery notes are approved by listeners as they are, and match CineMachine exactly. Add new characters alongside them; don't edit these without an explicit request. The recipe for new ones is in [CineMachine's playbook](https://github.com/Timboy09/pratyush-portfolio-AI-Dev/blob/main/docs/WHAT-MAKES-IT-WORK.md#7-the-recipe-for-new-characters-for-the-arena).
+
 ## What's inside
 
 | Area | File | What it does |
