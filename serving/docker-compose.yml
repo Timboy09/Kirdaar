@@ -1,0 +1,35 @@
+# Self-hosted inference: one GPU, base model + per-persona LoRA adapters hot-swapped
+# per request (multi-LoRA). Clients call model="bhai" / "kaala" / ... on the same server.
+#
+#   docker compose -f serving/docker-compose.yml up
+#   curl localhost:8000/v1/models
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    ports: ["8000:8000"]
+    ipc: host
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+      - ../out:/adapters
+    environment:
+      - HF_TOKEN=${HF_TOKEN:-}
+    command: >
+      --model ${BASE_MODEL:-Qwen/Qwen2.5-7B-Instruct}
+      --served-model-name base
+      --max-model-len 8192
+      --gpu-memory-utilization 0.90
+      --enable-prefix-caching
+      --enable-lora --max-loras 4 --max-lora-rank 16
+      --lora-modules kirdaar=/adapters/kirdaar-sft
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+# Why these flags (interview talking points):
+# --enable-prefix-caching : every request in a session repeats the same long persona
+#   system prompt; caching its KV cuts time-to-first-token sharply on turn 2+.
+# --enable-lora / --max-loras : one base model in VRAM serves many characters;
+#   adapters are ~100 MB vs ~15 GB per full fine-tuned copy.
+# --max-model-len 8192 : roleplay context is long, but memory summarisation keeps
+#   prompts bounded, so we don't pay for 32k KV cache per sequence.

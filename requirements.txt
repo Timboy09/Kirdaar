@@ -1,0 +1,8 @@
+# core (engine, memory, evals, metrics)
+pyyaml>=6
+httpx>=0.27        # serving/loadtest.py
+pytest>=8
+# fine-tuning (GPU machine / Colab)
+# transformers>=4.46 trl>=0.12 peft>=0.13 datasets bitsandbytes accelerate
+# voice
+# faster-whisper

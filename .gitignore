@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+out/
+reports/
+data/events.jsonl
+data/sft.jsonl
+data/dpo.jsonl
+.env
