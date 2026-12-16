@@ -17,7 +17,7 @@ Apply **after Week 6** of the roadmap, when the tables have real numbers. If you
 
 ## Resume: projects section (fill in only measured numbers)
 
-**Kirdaar: open-source engine for AI roleplay characters** · Python, PyTorch, TRL, PEFT, vLLM · [github.com/Timboy09/Kirdaar](https://github.com/Timboy09/Kirdaar) · [live demo: CineMachine](https://pratyush-portfolio-ai-dev.vercel.app) · [demo video]
+**Kirdaar: open-source engine for AI roleplay characters** · Python, PyTorch, TRL, PEFT, vLLM · [github.com/Timboy09/Kirdaar](https://github.com/Timboy09/Kirdaar) · [live demo: CineMachine](https://cinemachine.vercel.app) · [demo video]
 - Built an end-to-end character stack (persona cards → 3-tier memory → LoRA SFT → on-policy DPO → vLLM multi-LoRA serving) for 4 Hinglish characters.
 - Designed an eval harness with 5 anchored rubrics (in-character, empathy, memory, human-likeness, narrative pull), position-debiased pairwise judging, and scripted memory probes; judge–human agreement ρ = __.
 - Raised memory-probe accuracy from __% to __% using retrieval-based long-term memory instead of long context, while holding the prompt at ≤ __ tokens.
@@ -40,7 +40,7 @@ Hi Kunal,
 
 I'm applying for the Founding Applied AI Engineer role. Instead of a cover letter, here's what I built to show how I'd work at Kavana:
 
-**Kirdaar** (https://github.com/Timboy09/Kirdaar; talk to the characters live in CineMachine, https://pratyush-portfolio-ai-dev.vercel.app): an open-source character engine with four Hinglish characters (a retired Dongri don, a Banarasi astrologer, an Arabian Sea pirate captain and a fitness coach).
+**Kirdaar** (https://github.com/Timboy09/Kirdaar; talk to the characters live in CineMachine, https://cinemachine.vercel.app): an open-source character engine with four Hinglish characters (a retired Dongri don, a Banarasi astrologer, an Arabian Sea pirate captain and a fitness coach).
 
 - **Fine-tuning:** LoRA SFT → on-policy DPO on a 7–8B open model. In-character score __ → __; break rate __% → __%.
 - **Memory:** retrieval-based long-term memory. Recall accuracy __% → __%.

@@ -2,7 +2,7 @@
 
 > *Kirdaar* (किरदार): a character, a role.
 
-**▶ Talk to the characters live in CineMachine:** https://pratyush-portfolio-ai-dev.vercel.app (streaming chat, long-term memory, voice and an LLM judge, running in the browser).
+**▶ Talk to the characters live in CineMachine:** https://cinemachine.vercel.app (streaming chat, long-term memory, voice and an LLM judge, running in the browser).
 
 Kirdaar is an open-source stack for building **emotionally engaging AI roleplay characters** for Indian audiences. It covers the full loop from character writing to measured engagement:
 
