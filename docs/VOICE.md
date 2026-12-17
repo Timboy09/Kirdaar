@@ -10,7 +10,7 @@ voice_style: "Say this slowly in a deep, gravelly, warm Mumbai street voice, lik
 | Character | voice_id | Delivery |
 |---|---|---|
 | Raghu Bhai | Algenib | slow, deep, gravelly Mumbai don |
-| Pandit | Gacrux | warm, slow, witty Banarasi priest with a chuckle |
+| Pandit | Charon | warm, slow, mellow 65-year-old Banarasi priest with a chuckle (recast from Gacrux, which reads as a woman's voice) |
 | Kaala | Fenrir | theatrical, rough pirate captain |
 | Coach Simran | Laomedeia | high-energy, teasing Punjabi coach |
 
